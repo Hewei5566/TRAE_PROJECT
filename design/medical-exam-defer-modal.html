@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>体检系统 - 回收导检单弹窗</title>
+    
+    <!-- Vue 2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    
+    <!-- Element UI CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+    
+    <!-- Element UI JS -->
+    <script src="https://unpkg.com/element-ui/lib/index.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+        
+        .demo-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .page-header {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+        }
+        
+        .page-header h1 {
+            color: #303133;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .page-header p {
+            color: #909399;
+            font-size: 14px;
+        }
+        
+        .trigger-btn {
+            margin-top: 20px;
+        }
+        
+        /* 弹窗样式优化 */
+        .modal-patient-info {
+            background-color: #fafafa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+        
+        .info-item {
+            display: flex;
+            align-items: center;
+        }
+        
+        .info-label {
+            color: #606266;
+            font-size: 14px;
+            min-width: 70px;
+            margin-right: 8px;
+        }
+        
+        .info-value {
+            color: #303133;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .mode-switch-container {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #ecf5ff;
+            border-radius: 4px;
+            border-left: 3px solid #409EFF;
+        }
+        
+        .mode-switch-title {
+            font-size: 14px;
+            color: #409EFF;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .items-section {
+            margin-bottom: 20px;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .section-title {
+            font-size: 14px;
+            color: #303133;
+            font-weight: 500;
+        }
+        
+        .item-count {
+            color: #E6A23C;
+            font-size: 14px;
+        }
+        
+        .unchecked-items-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .item-card {
+            padding: 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            background-color: white;
+            transition: all 0.3s;
+        }
+        
+        .item-card:hover {
+            border-color: #409EFF;
+            box-shadow: 0 2px 8px rgba(64, 158, 255, 0.1);
+        }
+        
+        .item-card.is-checked {
+            border-color: #409EFF;
+            background-color: #ecf5ff;
+        }
+        
+        .defer-form-container {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #fdf6ec;
+            border-radius: 4px;
+            border: 1px solid #faecd8;
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .defer-form-title {
+            font-size: 15px;
+            color: #E6A23C;
+            margin-bottom: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+        
+        .defer-form-title i {
+            margin-right: 6px;
+        }
+        
+        .form-tip {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #fef0f0;
+            border-radius: 4px;
+            border-left: 3px solid #F56C6C;
+            font-size: 13px;
+            color: #F56C6C;
+            line-height: 1.6;
+        }
+        
+        .dialog-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+        
+        .footer-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .modal-patient-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .unchecked-items-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="demo-container">
+        <!-- 页面头部 -->
+        <div class="page-header">
+            <h1>📋 体检系统 - 回收导检单功能演示</h1>
+            <p>点击下方按钮打开回收导检单弹窗，体验新增的延检功能</p>
+            
+            <el-button 
+                type="primary" 
+                icon="el-icon-document"
+                class="trigger-btn"
+                @click="openDialog"
+            >
+                打开回收导检单弹窗
+            </el-button>
+        </div>
+
+        <!-- 回收导检单弹窗 -->
+        <el-dialog
+            title=""
+            :visible.sync="dialogVisible"
+            width="700px"
+            :close-on-click-modal="false"
+            custom-class="receipt-dialog"
+            :before-close="handleClose"
+        >
+            <!-- 自定义标题栏 -->
+            <template slot="title">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 20px;">
+                    <span style="font-size: 16px; font-weight: bold; color: #303133;">
+                        当前回收：{{ patientInfo.location }}
+                    </span>
+                    <i class="el-icon-close" style="cursor: pointer; font-size: 18px; color: #909399;" @click="dialogVisible = false"></i>
+                </div>
+            </template>
+
+            <div v-loading="loading">
+                <!-- 受检者信息区 -->
+                <div class="modal-patient-info">
+                    <div class="info-item">
+                        <span class="info-label">性别：</span>
+                        <span class="info-value">{{ patientInfo.gender }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">年龄：</span>
+                        <span class="info-value">{{ patientInfo.age }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">检查编号：</span>
+                        <span class="info-value">{{ patientInfo.examNo }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">批次：</span>
+                        <span class="info-value">{{ patientInfo.batch }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">团&nbsp;&nbsp;&nbsp;队：</span>
+                        <span class="info-value">{{ patientInfo.team }}</span>
+                    </div>
+                </div>
+
+                <!-- 操作模式切换 -->
+                <div class="mode-switch-container">
+                    <div class="mode-switch-title">📌 操作模式选择</div>
+                    <el-radio-group v-model="formData.mode" size="medium" @change="handleModeChange">
+                        <el-radio-button label="abandon">
+                            <i class="el-icon-delete"></i> 弃检模式
+                        </el-radio-button>
+                        <el-radio-button label="defer">
+                            <i class="el-icon-time"></i> 延检模式
+                        </el-radio-button>
+                    </el-radio-group>
+                </div>
+
+                <!-- 未检项目列表 -->
+                <div class="items-section">
+                    <div class="section-header">
+                        <span class="section-title">未检项目</span>
+                        <span class="item-count">({{ uncheckedItems.length }}项)</span>
+                        <el-checkbox 
+                            v-model="isSelectAll" 
+                            @change="handleSelectAll"
+                            :indeterminate="isIndeterminate"
+                        >全选</el-checkbox>
+                    </div>
+                    
+                    <div class="unchecked-items-grid">
+                        <el-checkbox-group v-model="formData.selectedItems" @change="handleItemSelect">
+                            <div 
+                                v-for="item in uncheckedItems" 
+                                :key="item.id"
+                                class="item-card"
+                                :class="{ 'is-checked': formData.selectedItems.includes(item.id) }"
+                            >
+                                <el-checkbox :label="item.id" style="width: 100%;">
+                                    <span style="color: #F56C6C; font-weight: 500;">{{ item.name }}</span>
+                                </el-checkbox>
+                            </div>
+                        </el-checkbox-group>
+                    </div>
+                </div>
+
+                <!-- 延检表单区域（仅延检模式显示） -->
+                <transition name="el-fade-in">
+                    <div v-if="formData.mode === 'defer'" class="defer-form-container">
+                        <div class="defer-form-title">
+                            <i class="el-icon-date"></i>
+                            延检信息设置
+                        </div>
+                        
+                        <el-form 
+                            ref="deferForm" 
+                            :model="formData" 
+                            :rules="deferRules" 
+                            label-width="100px"
+                            size="small"
+                        >
+                            <el-form-item label="延检日期" prop="deferDate">
+                                <el-date-picker
+                                    v-model="formData.deferDate"
+                                    type="date"
+                                    placeholder="请选择延检日期"
+                                    :picker-options="datePickerOptions"
+                                    value-format="yyyy-MM-dd"
+                                    style="width: 100%;"
+                                ></el-date-picker>
+                            </el-form-item>
+                            
+                            <el-form-item label="延检原因" prop="deferReason">
+                                <el-select 
+                                    v-model="formData.deferReason" 
+                                    placeholder="请选择延检原因"
+                                    style="width: 100%;"
+                                    @change="handleReasonChange"
+                                >
+                                    <el-option
+                                        v-for="reason in deferReasons"
+                                        :key="reason.value"
+                                        :label="reason.label"
+                                        :value="reason.value"
+                                    ></el-option>
+                                </el-select>
+                            </el-form-item>
+                            
+                            <el-form-item 
+                                v-if="showCustomReason" 
+                                label="具体原因" 
+                                prop="customReason"
+                            >
+                                <el-input
+                                    v-model="formData.customReason"
+                                    type="textarea"
+                                    :rows="2"
+                                    placeholder="请填写具体的延检原因"
+                                    maxlength="200"
+                                    show-word-limit
+                                ></el-input>
+                            </el-form-item>
+                            
+                            <el-form-item label="备注" prop="remark">
+                                <el-input
+                                    v-model="formData.remark"
+                                    type="textarea"
+                                    :rows="2"
+                                    placeholder="请输入补充说明（可选）"
+                                    maxlength="200"
+                                    show-word-limit
+                                ></el-input>
+                            </el-form-item>
+                        </el-form>
+                        
+                        <div class="form-tip">
+                            <i class="el-icon-warning-outline"></i>
+                            点击"确认延检"将所选项目状态改为<strong>"待延检"</strong>，并设置计划的检查日期。受检者可在延检日期后继续完成检查。
+                        </div>
+                    </div>
+                </transition>
+
+                <!-- 弃检模式提示 -->
+                <div v-else class="form-tip" style="background-color: #fef0f0; border-left-color: #F56C6C;">
+                    <i class="el-icon-warning-outline"></i>
+                    点击"<strong>强制回收</strong>"即可将所有未检项目导检单回收；点击"<strong>弃检并回收</strong>"将已选择项目状态修改为"<strong>已弃检</strong>"并回收所有未检项目导检单。
+                </div>
+
+                <!-- 底部按钮区 -->
+                <div class="dialog-footer">
+                    <el-button type="text" icon="el-icon-edit-outline">
+                        ⊕ 签字板
+                    </el-button>
+                    
+                    <div class="footer-actions">
+                        <el-button @click="handleCancel" size="medium">取消</el-button>
+                        
+                        <!-- 弃检模式按钮 -->
+                        <template v-if="formData.mode === 'abandon'">
+                            <el-button 
+                                type="warning" 
+                                size="medium"
+                                :disabled="formData.selectedItems.length === 0"
+                                @click="handleAbandonAndRecycle"
+                            >
+                                弃检并回收
+                            </el-button>
+                            <el-button 
+                                type="danger" 
+                                size="medium"
+                                @click="handleForceRecycle"
+                            >
+                                强制回收
+                            </el-button>
+                        </template>
+                        
+                        <!-- 延检模式按钮 -->
+                        <template v-else>
+                            <el-button 
+                                type="primary" 
+                                size="medium"
+                                icon="el-icon-check"
+                                @click="handleConfirmDefer"
+                            >
+                                确认延检
+                            </el-button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </el-dialog>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data() {
+                // 自定义验证规则
+                const validateDeferDate = (rule, value, callback) => {
+                    if (!value) {
+                        callback(new Error('请选择延检日期'));
+                    } else {
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const selectedDate = new Date(value);
+                        if (selectedDate <= today) {
+                            callback(new Error('延检日期必须晚于当前日期'));
+                        } else {
+                            callback();
+                        }
+                    }
+                };
+                
+                const validateCustomReason = (rule, value, callback) => {
+                    if (this.showCustomReason && (!value || !value.trim())) {
+                        callback(new Error('请填写具体的延检原因'));
+                    } else {
+                        callback();
+                    }
+                };
+
+                return {
+                    loading: false,
+                    dialogVisible: false,
+                    
+                    // 受检者信息
+                    patientInfo: {
+                        location: '芜湖',
+                        gender: '男',
+                        age: '23岁',
+                        examNo: '26040700002',
+                        batch: '切换测试',
+                        team: '厦门路小学'
+                    },
+                    
+                    // 未检项目列表
+                    uncheckedItems: [
+                        { id: 'item1', name: '新套餐项目1', code: 'ITEM001' },
+                        { id: 'item2', name: '新套餐项目2', code: 'ITEM002' },
+                        { id: 'item3', name: '血常规检查', code: 'BLOOD001' },
+                        { id: 'item4', name: '尿常规分析', code: 'URINE001' }
+                    ],
+                    
+                    // 延检原因选项
+                    deferReasons: [
+                        { value: 'health_issue', label: '身体临时不适' },
+                        { value: 'time_conflict', label: '时间安排冲突' },
+                        { value: 'equipment_maintenance', label: '设备故障/维护' },
+                        { value: 'doctor_advice', label: '医生建议延期' },
+                        { value: 'other', label: '其他' }
+                    ],
+                    
+                    // 表单数据
+                    formData: {
+                        mode: 'abandon', // 'abandon' | 'defer'
+                        selectedItems: [],
+                        deferDate: '',
+                        deferReason: '',
+                        customReason: '',
+                        remark: ''
+                    },
+                    
+                    // 表单验证规则
+                    deferRules: {
+                        deferDate: [
+                            { required: true, validator: validateDeferDate, trigger: 'change' }
+                        ],
+                        deferReason: [
+                            { required: true, message: '请选择延检原因', trigger: 'change' }
+                        ],
+                        customReason: [
+                            { validator: validateCustomReason, trigger: 'blur' }
+                        ]
+                    },
+                    
+                    // 日期选择器配置
+                    datePickerOptions: {
+                        disabledDate(time) {
+                            return time.getTime() <= Date.now() - 86400000; // 禁用今天及之前的日期
+                        }
+                    },
+                    
+                    // 全选状态
+                    isSelectAll: false,
+                    isIndeterminate: false
+                };
+            },
+            
+            computed: {
+                // 是否显示自定义原因输入框
+                showCustomReason() {
+                    return this.formData.deferReason === 'other';
+                }
+            },
+            
+            methods: {
+                // 打开弹窗
+                openDialog() {
+                    this.dialogVisible = true;
+                    this.resetForm();
+                },
+                
+                // 关闭弹窗前的处理
+                handleClose(done) {
+                    this.$confirm('确认关闭？未保存的数据将丢失', '提示', {
+                        confirmButtonText: '确定',
+                        cancelButtonText: '取消',
+                        type: 'warning'
+                    }).then(() => {
+                        done();
+                    }).catch(() => {});
+                },
+                
+                // 重置表单
+                resetForm() {
+                    this.formData = {
+                        mode: 'abandon',
+                        selectedItems: [],
+                        deferDate: '',
+                        deferReason: '',
+                        customReason: '',
+                        remark: ''
+                    };
+                    this.isSelectAll = false;
+                    this.isIndeterminate = false;
+                    if (this.$refs.deferForm) {
+                        this.$refs.deferForm.clearValidate();
+                    }
+                },
+                
+                // 模式切换处理
+                handleModeChange(mode) {
+                    this.formData.selectedItems = [];
+                    this.isSelectAll = false;
+                    this.isIndeterminate = false;
+                    if (this.$refs.deferForm) {
+                        this.$refs.deferForm.clearValidate();
+                    }
+                },
+                
+                // 全选/取消全选
+                handleSelectAll(val) {
+                    if (val) {
+                        this.formData.selectedItems = this.uncheckedItems.map(item => item.id);
+                    } else {
+                        this.formData.selectedItems = [];
+                    }
+                },
+                
+                // 项目选择变化
+                handleItemSelect(selectedIds) {
+                    const totalCount = this.uncheckedItems.length;
+                    const selectedCount = selectedIds.length;
+                    
+                    this.isIndeterminate = selectedCount > 0 && selectedCount < totalCount;
+                    this.isSelectAll = selectedCount === totalCount && totalCount > 0;
+                },
+                
+                // 原因选择变化
+                handleReasonChange(value) {
+                    if (value !== 'other') {
+                        this.formData.customReason = '';
+                    }
+                },
+                
+                // 取消操作
+                handleCancel() {
+                    this.dialogVisible = false;
+                    this.$message.info('已取消操作');
+                },
+                
+                // 弃检并回收
+                handleAbandonAndRecycle() {
+                    if (this.formData.selectedItems.length === 0) {
+                        this.$message.warning('请至少选择一个未检项目');
+                        return;
+                    }
+                    
+                    this.$confirm(
+                        `确定要将选中的 ${this.formData.selectedItems.length} 个项目标记为"已弃检"吗？`,
+                        '弃检确认',
+                        {
+                            confirmButtonText: '确定弃检',
+                            cancelButtonText: '取消',
+                            type: 'warning'
+                        }
+                    ).then(() => {
+                        console.log('弃检数据:', {
+                            selectedItems: this.formData.selectedItems,
+                            action: 'abandon_and_recycle',
+                            timestamp: new Date().toISOString()
+                        });
+                        
+                        this.$message.success('弃检设置成功，导检单已回收');
+                        setTimeout(() => {
+                            this.dialogVisible = false;
+                        }, 1500);
+                    }).catch(() => {});
+                },
+                
+                // 强制回收
+                handleForceRecycle() {
+                    this.$confirm(
+                        `此操作将强制回收所有 ${this.uncheckedItems.length} 个未检项目的导检单，是否继续？`,
+                        '强制回收确认',
+                        {
+                            confirmButtonText: '确定强制回收',
+                            cancelButtonText: '取消',
+                            type: 'error',
+                            confirmButtonClass: 'el-button--danger'
+                        }
+                    ).then(() => {
+                        console.log('强制回收数据:', {
+                            allItems: this.uncheckedItems.map(i => i.id),
+                            action: 'force_recycle',
+                            timestamp: new Date().toISOString()
+                        });
+                        
+                        this.$message.success('已强制回收所有未检项目导检单');
+                        setTimeout(() => {
+                            this.dialogVisible = false;
+                        }, 1500);
+                    }).catch(() => {});
+                },
+                
+                // 确认延检
+                handleConfirmDefer() {
+                    if (this.formData.selectedItems.length === 0) {
+                        this.$message.warning('请至少选择一个未检项目');
+                        return;
+                    }
+                    
+                    this.$refs.deferForm.validate((valid) => {
+                        if (valid) {
+                            this.loading = true;
+                            
+                            // 模拟API请求
+                            setTimeout(() => {
+                                console.log('延检数据:', {
+                                    ...this.formData,
+                                    timestamp: new Date().toISOString(),
+                                    operatorId: 'OP001'
+                                });
+                                
+                                this.loading = false;
+                                this.$message.success(`成功将 ${this.formData.selectedItems.length} 个项目设置为延检，计划检查日期：${this.formData.deferDate}`);
+                                
+                                setTimeout(() => {
+                                    this.dialogVisible = false;
+                                }, 1500);
+                            }, 800);
+                        } else {
+                            this.$message.error('请完善必填信息');
+                            return false;
+                        }
+                    });
+                }
+            }
+        });
+    </script>
+</body>
+</html>
